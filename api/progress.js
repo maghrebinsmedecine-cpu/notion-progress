@@ -9,7 +9,7 @@ async function count(blockId) {
     const r = await fetch(url, {
       headers: { Authorization: `Bearer ${TOKEN}`, "Notion-Version": "2022-06-28" },
     });
-    const data = await r.json();
+    if (data.object === "error") throw new Error(data.code + " : " + data.message);
     for (const b of data.results || []) {
       if (b.type === "to_do") {
         total++;
@@ -27,7 +27,10 @@ async function count(blockId) {
 }
 
 export default async function handler(req, res) {
-  const { done, total } = await count(PAGE_ID);
+  let result;
+  try { result = await count(PAGE_ID); }
+  catch (e) { return res.status(200).send("Erreur : " + e.message + " | longueur ID : " + (PAGE_ID || "").length + " | token présent : " + !!TOKEN); }
+  const { done, total } = result;
   const pct = total ? Math.round((done / total) * 100) : 0;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(`<!doctype html><html><head><meta charset="utf-8">
